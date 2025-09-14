@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="فا">
+<head>
+  <meta charset="utf-8" />
+  <title>نقشه پارک ائل‌گلی</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <style>
+    html, body, #map { height: 100%; margin: 0; padding: 0; direction: rtl; }
+    .map-popup { font-size: 15px; line-height: 1.6; font-family: sans-serif; }
+    .map-popup button {
+      margin: 4px 0;
+      padding: 6px 10px;
+      background: #2e8b57;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+
+    #municipality-box {
+      position: fixed;
+      bottom: 120px;
+      left: 20px;
+      background: rgba(232, 4, 4, 0.95);
+      color: white;
+      padding: 10px 15px;
+      border-radius: 8px;
+      cursor: pointer;
+      z-index: 1000;
+      font-family: sans-serif;
+      font-size: 14px;
+      box-shadow: 0 0 5px #0005;
+      transition: background 0.3s ease;
+    }
+
+    .leaflet-marker-icon .label {
+      position: absolute;
+      top: -28px;
+      left: -20px;
+      background: rgb(46, 9, 194);
+      color: white;
+      padding: 2px 6px;
+      font-size: 12px;
+      border-radius: 6px;
+      white-space: nowrap;
+      font-weight: bold;
+      transform: rotate(-2deg);
+      box-shadow: 0 0 5px #0006;
+    }
+
+    #support-icon {
+      position: fixed;
+      bottom: 24px;
+      left: 320px;
+      z-index: 1000;
+      cursor: pointer;
+    }
+
+    #icon-background {
+     position: fixed;
+     bottom: 20px;  /* از کمترین مقدار bottom آیکون‌ها کمی کمتر */
+     left: 12px;    /* کمی کمتر از left آیکون‌ها */
+     width: 365px;   /* پهنا به اندازه ای که همه آیکون‌ها جا بشن */
+     height: 92px; /* ارتفاعی که همه آیکون‌ها را پوشش بده */
+     background: rgba(255, 174, 1, 0.8); /* رنگ نیمه شفاف پس‌زمینه */
+     border-radius: 15px;
+     z-index: 900;  /* کمتر از آیکون‌ها تا پشت‌شان باشه */
+    }
+
+
+    #model3d-icon {
+     position: fixed;
+     bottom: 280px;
+     left: 23px;
+     z-index: 1000;
+     cursor: pointer;
+    }
+
+
+    #support-info {
+      position: fixed;
+      bottom: 200px;
+      left: 100px;
+      background: rgba(23, 4, 224, 0.95);
+      color: white;
+      padding: 12px 12px;
+      border-radius: 10px;
+      z-index: 400;
+      font-family: sans-serif;
+      font-size: 14px;
+      display: none;
+    } 
+
+    #askme-icon {
+     position: fixed;
+     bottom: 180px;
+     left: 20px;
+     z-index: 1000;
+     cursor: pointer;
+    }
+
+    #askme-box {
+     display: none;
+     position: fixed;
+     bottom: 250px;
+     left: 100px;
+     background: rgba(243, 3, 3, 0.95);
+     color: white;
+     padding: 16px;
+     border-radius: 12px;
+     z-index: 1100;
+     max-width: 250px;
+     font-family: sans-serif;
+    }
+
+    #question-row {
+     display: flex;
+     gap: 10px;
+     overflow-x: auto;
+    }
+
+    #question-row button {
+      background: #ffd700;
+     border: none;
+     border-radius: 8px;
+     padding: 8px 14px;
+     font-weight: bold;
+     cursor: pointer;
+     white-space: nowrap;
+    }
+
+    #answer-page {
+     display: none;
+     margin-top: 15px;
+     background: white;
+     color: black;
+     border-radius: 10px;
+     padding: 10px;
+    }
+
+    #answer-page button {
+     margin-top: 10px;
+     background: rgb(7, 0, 0);
+     color: white;
+     border: none;
+     padding: 5px 10px;
+     border-radius: 6px;
+    cursor: pointer;
+    }
+
+
+    #support-info button {
+      padding: 6px 12px;
+      background: #fff;
+      color: #2e8b57;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+     /* تب بیرون‌زده دستیار */
+    #tour-guide-tab {
+      position: fixed;
+      top: 10%;
+      left: 0;
+      background-color: #fff;
+      border: 2px solid #ccc;
+      border-left: none;
+      border-radius: 0 10px 10px 0;
+      padding: 10px;
+      width: 65px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+      z-index: 9999;
+      transition: transform 0.3s;
+    }
+
+    #tour-guide-tab:hover {
+      transform: translateX(5px);
+    }
+
+    #tour-guide-tab img {
+      margin-right: 10px;
+    }
+
+    #tour-guide-tab span {
+      font-size: 14px;
+      font-weight: bold;
+      color: #333;
+    }
+
+    /* پنجره دستیار */
+    #tour-guide-box {
+      position: fixed;
+      top: 30%;
+      left: 90px;
+      width: 250px;
+      background-color: #fff;
+      border: 2px solid #ccc;
+      border-radius: 10px;
+      padding: 15px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.3);
+      display: none;
+      z-index: 9998;
+    }
+
+    #tour-guide-box h3 {
+      margin-top: 0;
+      font-size: 16px;
+    }
+
+    #tour-guide-box ul {
+      padding-right: 20px;
+    }
+
+    #close-guide {
+      margin-top: 10px;
+      background-color: #f44336;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+
+
+    #taxi-icon {
+     position: fixed;
+     bottom: 24px;
+      left: 125px;
+     z-index: 1000;
+     cursor: pointer;
+    }
+
+
+    #weather-icon {
+      position: fixed;
+      bottom: 24px;
+      left: 20px;
+      z-index: 1000;
+      cursor: pointer;
+    }
+
+    #weather-info {
+      position: fixed;
+      bottom: 200px;
+      left: 90px;
+      background: rgba(6, 131, 15, 0.95);
+      color: rgb(238, 233, 233);
+      padding: 4px 13px;
+      border-radius: 7px;
+      z-index: 1000;
+      font-family: sans-serif;
+      font-size: 17px;
+      display: none;
+      max-width: 200px;
+      overflow-x: auto;
+    }
+
+    .icon-label {
+     text-align: center;
+     font-size: 13px;
+     font-family: sans-serif;
+     font-weight: bold;
+     color: white;
+     margin-top: 4px;
+     background: rgba(223, 20, 20, 0.8);
+     padding: 2px 5px;
+     border-radius: 6px;
+    }
+
+
+    #places-icon {
+      position: fixed;
+      bottom: 24px;
+      left: 220px;
+      z-index: 1000;
+      cursor: pointer;
+    }
+
+    #places-menu {
+      position: fixed;
+      bottom: 130px;
+      left: 235px;
+      background: rgba(245, 2, 2, 0.95);
+      color: rgb(244, 244, 244);
+      padding: 12px 16px;
+      border-radius: 20px;
+      z-index: 1000;
+      font-family: sans-serif;
+      font-size: 14px;
+      display: none;
+      max-width: 400px;
+    }
+
+    #places-menu h4 {
+      margin: 5px 0 2px;
+      border-bottom: 1px solid rgb(42, 6, 244);
+    }
+
+    #places-menu ul {
+      padding: 0;
+      margin: 0 0 10px;
+      list-style: none;
+    }
+
+    #places-menu li {
+      margin-bottom: 4px;
+    }
+
+    #places-menu h4.active {
+  background: white;
+  color: black;
+  padding: 4px 8px;
+  border-radius: 6px;
+   }
+
+  </style>
+
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn&display=swap" rel="stylesheet">
+
+
+</head>
+<body>
+  <div id="map"></div>
+
+  <!-- مستطیل سایت شهرداری تبریز -->
+  <div id="municipality-box">🏛️ سایت شهرداری کلانشهر تبریز
+  </div>
+  <div id="icon-background"></div>
+
+  <div style="position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 9999;">
+   <img src="https://uploadkon.ir/uploads/129814_252.jpg" alt="لوگو" style="height: 60px; border-radius: 10px;" />
+  </div>
+
+  <!-- تب دستیار -->
+  <div id="tour-guide-tab" onclick="openTourGuide()">
+    <img src="https://uploadkon.ir/uploads/c13428_25chatbot.png" width="30" />
+    <span>دستیار</span>
+  </div>
+
+  <!-- پنجره دستیار -->
+  <div id="tour-guide-box">
+    <h3>سلام 👋 من دستیار گردشگرم!</h3>
+    <p>چه کمکی از دستم برمیاد؟</p>
+    <ul>
+      <li>📍 مکان‌های نزدیک من</li>
+      <li>☕ بهترین کافه‌ها</li>
+      <li>📸 جاهای دیدنی</li>
+    </ul>
+    <button id="close-guide" onclick="closeTourGuide()">بستن</button>
+  </div>
+
+
+  <div id="model3d-icon">
+   <img src="https://uploadkon.ir/uploads/53a227_253d.png" width="50" title="مدل سه‌بعدی" />
+   <div class="icon-label">مدل ۳بعدی</div>
+  </div>
+
+  <style>
+  /* انیمیشن ورود از پایین */
+  @keyframes slideInFromBottom {
+    0% {
+      transform: translate(-50%, 100vh);
+      opacity: 0;
+    }
+    100% {
+      transform: translate(-50%, -50%);
+      opacity: 1;
+    }
+  }
+
+  /* انیمیشن خروج به بالا */
+  @keyframes slideOutToTop {
+    0% {
+      transform: translate(-50%, -50%);
+      opacity: 1;
+    }
+    100% {
+      transform: translate(-50%, -100vh);
+      opacity: 0;
+    }
+  }
+
+  #welcome-message {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, 100vh); /* شروع از پایین صفحه */
+    background-color: #1e1e1e;
+    color: #fff;
+    padding: 40px 60px;
+    border-radius: 30px;
+    font-size: 25px;
+    font-family: 'Vazirmatn', sans-serif;
+    text-align: center;
+    white-space: pre-line;
+    line-height: 1.8;
+    z-index: 9999;
+    opacity: 0;
+  }
+
+  .animate-in {
+    animation: slideInFromBottom 1s ease forwards;
+  }
+
+  .animate-out {
+    animation: slideOutToTop 1s ease forwards;
+  }
+</style>
+
+
+
+
+  <div id="support-icon">
+    <img src="https://cdn-icons-png.flaticon.com/512/1827/1827392.png" width="50" title="پشتیبانی" />
+    <div class="icon-label">پشتیبانی</div>
+  </div>
+  <div id="support-info">
+    📞 پشتیبانی<br>
+     شهرداری کلانشهر تبریز<br>
+    <strong>04133861755</strong><br><br>
+    <a href="tel:" style="text-decoration: none;">
+      <button>📲 برقراری تماس</button>
+     </a>
+     
+     <!-- اطلاعات بیشتر -->
+     <details>
+      <summary style="cursor: pointer; font-weight: bold;">ℹ️ اطلاعات بیشتر</summary>
+      <p style="margin-top: 10px;">
+        شهدار کلانشهر تبریز: دکتر یعقوب هوشیار  <br>
+        آدرس: تبریز: خیابان آزادی ، مابین ابوریحان و حکیم نظامی ، نبش لاله زار جنوبی
+      </p>
+    </details>
+</div>
+
+ <div id="askme-icon">
+   <img src="https://cdn-icons-png.flaticon.com/512/942/942748.png
+" width="50" title="از من بپرس" />
+   <div class="icon-label">از من بپرس</div>
+  </div>
+  <div id="askme-box">
+  <div id="question-row">
+    <!-- سوال‌ها به صورت دکمه در یک ردیف -->
+    <button onclick="showAnswer(0)">🟡 پارک ائل‌گلی کجاست؟</button>
+    <button onclick="showAnswer(1)">🟠 امکانات پارک چیست؟</button>
+    <button onclick="showAnswer(2)">🔵 ساعت بازدید؟</button>
+  </div>
+  <div id="answer-page">
+    <!-- پاسخ اینجا نمایش داده می‌شود -->
+    <div id="answer-text">پاسخ اینجا نمایش داده می‌شود</div>
+    <button onclick="closeAnswer()">❌ بستن</button>
+  </div>
+  </div>
+
+
+
+ </div>
+   <div id="taxi-icon">
+   <img src="https://cdn-icons-png.flaticon.com/512/619/619127.png" width="50" title="درخواست تاکسی" />
+    <div class="icon-label">تاکسی </div>
+   </div>
+
+
+  <div id="welcome-message" style="
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translateX(-50%);
+    background-image: url('https://uploadkon.ir/uploads/415827_2541.jpg');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    color: #fff;
+    padding: 140px 60px;
+    border-radius: 30px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.5);
+    z-index: 9999;
+    font-size: 25px;
+    font-family: 'Vazirmatn', sans-serif;
+    display: none;
+    line-height: 1.8;
+    text-align: center;
+    white-space: pre-line;
+    width: max-content;
+    max-width: 90vw;
+">
+ <div class="text-box" style="
+    background: rgba(0, 0, 0, 0.6);
+    padding: 20px 30px;
+    border-radius: 20px;
+    text-align: center;
+    font-size: 20px;
+    line-height: 1.5;
+  ">
+    <div>به سامانه</div>
+    <div>نقشه تعاملی پارک ائل گلی</div>
+    <div>تبریز خوش آمدید</div>
+  </div>
+  </div>
+
+  
+
+
+ <div id="weather-icon">
+    <img src="https://cdn-icons-png.flaticon.com/512/1163/1163661.png" width="50" title="وضعیت هوا" />
+    <div class="icon-label">هواشناسی</div>
+  </div>
+  <div id="weather-info">
+    <strong>وضعیت فعلی آب‌وهوای  پارک:</strong><br><br>
+    <div id="weather-content">⏳ در حال بارگذاری...</div>
+    <div id="hourly-forecast" style="margin-top: 12px; max-height: 200px; overflow-x: auto; white-space: nowrap; font-size: 13px; border-top: 1px solid #ccc; padding-top: 10px;">
+      ⏳ در حال بارگذاری پیش‌بینی ساعتی...
+    </div>
+  </div>
+
+  <div id="places-icon">
+    <img src="https://cdn-icons-png.flaticon.com/512/854/854878.png" width="50" title="مکان‌ها" />
+    <div class="icon-label">مکان‌ها</div>
+  </div>
+  <div id="places-menu">
+    <h4>عمومی</h4>
+    <ul>
+    </ul>
+    <h4>سرویس</h4>
+    <ul>
+    </ul>
+  </div>
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script>
+   const bounds = L.latLngBounds(
+   [38.0174, 46.3618],  // جنوب غربی
+   [38.0302, 46.3740]   // شمال شرقی
+);
+
+   const map = L.map('map', {
+   center: [38.0250, 46.3665],
+   zoom: 17,
+
+   // ✅ محدود کردن محدوده حرکت (Pan)
+   maxBounds: bounds,
+   maxBoundsViscosity: 1.0,  // سفت‌وسخت داخل محدوده نگه‌می‌داره
+
+   // ✅ محدود کردن سطح زوم
+   minZoom: 16,
+   maxZoom: 19
+});
+
+
+    const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap contributors'
+    });
+
+    const satellite = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+     maxZoom: 20,
+     attribution: 'تصاویر ماهواره‌ای © Google'
+    }).addTo(map);
+
+
+    L.control.layers({ "نقشه ساده": osm, "نمای ماهواره‌ای": satellite }).addTo(map);
+    const infoLayer = L.layerGroup().addTo(map);
+    const places = [
+      { name: "بوفه و کافه", lat: 38.02577, lng: 46.3672 },
+      { name: "سرویس بهداشتی", lat: 38.0268, lng: 46.3632 },
+      { name: "سرویس بهداشتی", lat: 38.0268, lng: 46. },
+      { name: "سرویس بهداشتی", lat: 38.0230, lng: 46.3704 },
+      { name: "عمارت ال گولی تبریز", lat: 38.0256, lng: 46.3656 },
+      { name: "پارکینگ", lat: 38.0258, lng: 46.3684 },
+      { name: "هتل ال‌گولی", lat: 38.0206, lng: 46.3681 }
+    ];
+
+    const redIcon = new L.Icon({
+      iconUrl: 'https://cdn-icons-png.flaticon.com/512/1673/1673221.png',
+      iconSize: [35, 35], iconAnchor: [17, 34], popupAnchor: [0, -28]
+    });
+
+    places.forEach(p => {
+      const marker = L.marker([p.lat, p.lng], { icon: redIcon }).addTo(infoLayer);
+      let extraButton = "";
+      if (p.name === "هتل ال‌گولی") {
+        extraButton = `<a href="https://www.eghamat24.com/TabrizHotels/ParsElgoliHotel.html" target="_blank"><button>رزور اتاق</button></a><br>`;
+      }
+      marker.bindPopup(`
+        <div class="map-popup">
+          <strong>${p.name}</strong><br><br>
+          <a href="https://fa.wikipedia.org/wiki/${encodeURIComponent(p.name)}" target="_blank"><button>ویکی‌پدیا</button></a><br>
+          <a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank"><button>مسیریابی در گوگل‌مپ</button></a><br>
+          <a href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(p.name + " ائل‌گلی")}" target="_blank"><button>مشاهده عکس</button></a><br>
+          ${extraButton}
+        </div>
+      `);
+      const label = L.divIcon({
+        className: '',
+        html: `<div class="label">${p.name}</div>`,
+        iconSize: [0, 0]
+      });
+      L.marker([p.lat, p.lng], { icon: label, interactive: false }).addTo(infoLayer);
+    });
+
+
+    const userIcon = new L.Icon({
+      iconUrl: 'https://cdn-icons-png.flaticon.com/512/684/684908.png',
+      iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -25]
+    });
+    map.locate({ setView: true, maxZoom: 18 });
+    map.on('locationfound', e => {
+      L.marker(e.latlng, { icon: userIcon }).addTo(map).bindPopup("موقعیت فعلی شما").openPopup();
+    });
+
+    document.getElementById("support-icon").addEventListener("click", () => {
+      const info = document.getElementById("support-info");
+      info.style.display = info.style.display === "none" ? "block" : "none";
+    });
+
+    const weatherIcon = document.getElementById("weather-icon");
+    const weatherInfo = document.getElementById("weather-info");
+    const weatherContent = document.getElementById("weather-content");
+    weatherIcon.addEventListener("click", () => {
+      if (weatherInfo.style.display === "none") {
+        weatherInfo.style.display = "block";
+        fetchWeather(); fetchHourlyForecast();
+      } else {
+        weatherInfo.style.display = "none";
+      }
+    });
+
+    function fetchWeather() {
+      const lat = 38.0250, lon = 46.3665;
+      const apiKey = "c3d088a7d6fe35d78f98d3b295121f82";
+      fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric&lang=fa`)
+        .then(r => r.json())
+        .then(data => {
+          const { temp } = data.main;
+          const humidity = data.main.humidity;
+          const wind = data.wind.speed;
+          const desc = data.weather[0].description;
+          const city = data.name;
+          weatherContent.innerHTML = `📍 ${city}<br>🌡️ دما: ${temp}°C<br>💧 رطوبت: ${humidity}%<br>💨 سرعت باد: ${wind} m/s<br>☁️ وضعیت: ${desc}`;
+        })
+        .catch(err => weatherContent.innerHTML = "❌ خطا در دریافت اطلاعات هواشناسی.");
+    }
+
+    function fetchHourlyForecast() {
+      const lat = 38.0250, lon = 46.3665;
+      const apiKey = "c3d088a7d6fe35d78f98d3b295121f82";
+      fetch(`https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric&lang=fa`)
+        .then(r => r.json())
+        .then(data => {
+          const hourlyDiv = document.getElementById("hourly-forecast");
+          hourlyDiv.innerHTML = "<strong>پیش‌بینی ساعتی (5 ساعت آینده):</strong><br>";
+          data.list.slice(0, 5).forEach(item => {
+            const date = new Date(item.dt * 1000);
+            const hours = date.getHours();
+            const temp = item.main.temp.toFixed(1);
+            const desc = item.weather[0].description;
+            const icon = item.weather[0].icon;
+            const iconUrl = `https://openweathermap.org/img/wn/${icon}.png`;
+            hourlyDiv.innerHTML += `<span style="display:inline-block; text-align:center; width:80px; margin-left:10px; border-radius:6px; background:rgba(39,107,243,0.3); padding:5px;"><div>${hours}:00</div><img src="${iconUrl}" alt="${desc}" title="${desc}" style="width:40px; height:40px;"><div>${temp}°C</div></span>`;
+          });
+        })
+        .catch(err => document.getElementById("hourly-forecast").innerHTML = "❌ خطا در دریافت پیش‌بینی ساعتی.");
+    }
+
+    const placesIcon = document.getElementById("places-icon");
+    const placesMenu = document.getElementById("places-menu");
+    placesIcon.addEventListener("click", () => {
+      placesMenu.style.display = placesMenu.style.display === "none" ? "block" : "none";
+    });
+  </script>
+</body>
+</html>
+<script>
+  // تعریف مجدد برای دسترسی به لیست مکان‌ها
+  const serviceNames = ["سرویس بهداشتی", "سرویس 1", "سرویس 2", "سرویس 3"];
+
+  const allMarkers = []; // لیستی برای نگهداری همه markerها همراه با نام مکان
+
+  // ذخیره‌سازی markerها به همراه نام برای فیلتر
+  places.forEach(p => {
+    const marker = L.marker([p.lat, p.lng], { icon: redIcon }).bindPopup(`
+      <div class="map-popup">
+        <strong>${p.name}</strong><br><br>
+        <a href="https://fa.wikipedia.org/wiki/${encodeURIComponent(p.name)}" target="_blank"><button>اطلاعات این مکان</button></a><br>
+        <a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank"><button>مسیریابی در گوگل‌مپ</button></a><br>
+        <a href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(p.name + " ائل‌گلی")}" target="_blank"><button>مشاهده عکس</button></a><br>
+        ${p.name === "هتل ال‌گولی" ? `<a href="https://www.eghamat24.com/TabrizHotels/ParsElgoliHotel.html" target="_blank"><button>رزور اتاق</button></a><br>` : ""}
+      </div>
+    `);
+    const label = L.divIcon({
+      className: '',
+      html: `<div class="label">${p.name}</div>`,
+      iconSize: [0, 0]
+    });
+    const labelMarker = L.marker([p.lat, p.lng], { icon: label, interactive: false });
+
+    allMarkers.push({ name: p.name, marker, labelMarker });
+    marker.addTo(infoLayer);
+    labelMarker.addTo(infoLayer);
+  });
+
+  // دکمه‌های منو
+  const generalBtn = document.querySelectorAll("#places-menu h4")[0];
+  const serviceBtn = document.querySelectorAll("#places-menu h4")[1];
+  function activate(btn) {
+  generalBtn.classList.remove("active");
+  serviceBtn.classList.remove("active");
+  btn.classList.add("active");
+}
+
+generalBtn.addEventListener("click", () => {
+  infoLayer.clearLayers();
+  allMarkers.forEach(m => {
+    if (!serviceNames.includes(m.name)) {
+      m.marker.addTo(infoLayer);
+      m.labelMarker.addTo(infoLayer);
+    }
+  });
+  activate(generalBtn);
+});
+
+serviceBtn.addEventListener("click", () => {
+  infoLayer.clearLayers();
+  allMarkers.forEach(m => {
+    if (serviceNames.includes(m.name)) {
+      m.marker.addTo(infoLayer);
+      m.labelMarker.addTo(infoLayer);
+    }
+  });
+  activate(serviceBtn);
+});
+
+
+  generalBtn.style.cursor = "pointer";
+  serviceBtn.style.cursor = "pointer";
+
+  generalBtn.addEventListener("click", () => {
+    infoLayer.clearLayers();
+    allMarkers.forEach(m => {
+      if (!serviceNames.includes(m.name)) {
+        m.marker.addTo(infoLayer);
+        m.labelMarker.addTo(infoLayer);
+      }
+    });
+  });
+
+  serviceBtn.addEventListener("click", () => {
+    infoLayer.clearLayers();
+    allMarkers.forEach(m => {
+      if (serviceNames.includes(m.name)) {
+        m.marker.addTo(infoLayer);
+        m.labelMarker.addTo(infoLayer);
+      }
+    });
+  });
+</script>
+<script>
+  document.addEventListener("click", function (e) {
+    // اگر روی آیکون یا پنجره کلیک نکرده بود، پنجره‌ها بسته بشن
+    const supportIcon = document.getElementById("support-icon");
+    const supportInfo = document.getElementById("support-info");
+
+    const weatherIcon = document.getElementById("weather-icon");
+    const weatherInfo = document.getElementById("weather-info");
+
+    const placesIcon = document.getElementById("places-icon");
+    const placesMenu = document.getElementById("places-menu");
+
+    const askmeicon = document.getElementById("askme-icon");
+    const askmebox = document.getElementById("askme-box");
+
+    if (
+      !supportInfo.contains(e.target) &&
+      !supportIcon.contains(e.target)
+    ) {
+      supportInfo.style.display = "none";
+    }
+
+    if (
+      !weatherInfo.contains(e.target) &&
+      !weatherIcon.contains(e.target)
+    ) {
+      weatherInfo.style.display = "none";
+    }
+
+    if (
+      !placesMenu.contains(e.target) &&
+      !placesIcon.contains(e.target)
+    ) {
+      placesMenu.style.display = "none";
+    }
+
+    if (
+      !askmebox.contains(e.target) &&
+      !askmeicon.contains(e.target)
+    ) {
+      askmebox.style.display = "none";
+    }
+  });
+</script>
+<script>
+  document.getElementById("taxi-icon").addEventListener("click", () => {
+    window.location.href = "snapp://open";
+    setTimeout(() => {
+      window.location.href = "https://snapp.ir/";
+    }, 2000);
+  });
+    // باز کردن سایت شهرداری
+    document.getElementById("municipality-box").addEventListener("click", function() {
+      window.open("https://www.tabriz.ir/", "_blank");
+    });
+</script>
+<script>
+  const askmeIcon = document.getElementById("askme-icon");
+  const askmeBox = document.getElementById("askme-box");
+  const answerPage = document.getElementById("answer-page");
+  const answerText = document.getElementById("answer-text");
+
+  const answers = [
+    "📍 پارک ائل‌گلی در جنوب شرقی شهر تبریز قرار دارد و یکی از مشهورترین مکان‌های تفریحی است.",
+    "🎡 امکانات پارک شامل شهربازی، بوفه، سرویس‌های بهداشتی، عمارت تاریخی و مسیرهای پیاده‌روی است.",
+    "⏰ ساعت بازدید معمولاً ۸ صبح تا ۱۲ شب است ولی ممکن است در فصل‌ها کمی تغییر کند."
+  ];
+
+  askmeIcon.addEventListener("click", () => {
+    askmeBox.style.display = askmeBox.style.display === "none" ? "block" : "none";
+    answerPage.style.display = "none";
+  });
+
+  function showAnswer(index) {
+    answerText.innerHTML = answers[index];
+    answerPage.style.display = "block";
+  }
+
+  function closeAnswer() {
+    answerPage.style.display = "none";
+  }
+</script>
+<script>
+  document.getElementById("model3d-icon").addEventListener("click", () => {
+    window.open("https://p3d.in/7W4id", "_blank");
+  });
+</script>
+<script>
+  // نمایش پیام برای ۵ ثانیه
+  window.addEventListener('load', function() {
+    const msg = document.getElementById('welcome-message');
+    msg.style.display = 'block';
+    setTimeout(() => {
+      msg.style.display = 'none';
+    }, 5000); // ۵۰۰۰ میلی‌ثانیه = ۵ ثانیه
+  });
+</script>
+<script>
+  window.onload = function () {
+    const msg = document.getElementById("welcome-message");
+
+    // انیمیشن ورود
+    msg.classList.add("animate-in");
+
+    // بعد از 4 ثانیه، انیمیشن خروج اجرا میشه
+    setTimeout(() => {
+      msg.classList.remove("animate-in");
+      msg.classList.add("animate-out");
+    }, 4000);
+  };
+</script>
+<script>
+  // ابتدا تصویر پس‌زمینه را بارگذاری کن
+  const img = new Image();
+  img.src = "https://uploadkon.ir/uploads/415827_2541.jpg";
+
+  img.onload = function () {
+    const msg = document.getElementById("welcome-message");
+
+    // حالا پیام خوش آمد را نمایش بده با انیمیشن ورودی
+    msg.style.display = "block";
+    msg.classList.add("animate-in");
+
+    // بعد از ۵ ثانیه، انیمیشن خروج اجرا کن
+    setTimeout(() => {
+      msg.classList.remove("animate-in");
+      msg.classList.add("animate-out");
+    }, 5000);
+  };
+</script>
+ <script>
+    function openTourGuide() {
+      document.getElementById("tour-guide-box").style.display = "block";
+    }
+
+    function closeTourGuide() {
+      document.getElementById("tour-guide-box").style.display = "none";
+    }
+  </script>
+
+</body>
+</html>
+
+
+
+
+
+
+
+
+
